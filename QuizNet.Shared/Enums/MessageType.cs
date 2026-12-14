@@ -4,12 +4,18 @@ public enum MessageType
 {
     Ping,
     Pong,
+
     CreateRoom,
     JoinRoom,
     LeaveRoom,
+
+    CreateQuiz,
+    QuizCreated,
+
     StartGame,
     SubmitAnswer,
     GetStatistics,
+
     Connected,
     PlayerJoined,
     PlayerLeft,

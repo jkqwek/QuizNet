@@ -8,6 +8,7 @@ using QuizNet.Shared.Messages;
 
 var server = new TcpGameServer();
 var roomManager = new RoomManager();
+var quizManager = new QuizManager();
 
 server.ClientConnected += client =>
 {
@@ -61,7 +62,11 @@ server.MessageReceived = async (client, message) =>
 
                 if (request == null)
                 {
-                    await SendErrorAsync(client, "Некорректный запрос создания комнаты");
+                    await SendErrorAsync(
+                        client,
+                        "Некорректный запрос создания комнаты"
+                    );
+
                     break;
                 }
 
@@ -100,7 +105,11 @@ server.MessageReceived = async (client, message) =>
 
                 if (request == null)
                 {
-                    await SendErrorAsync(client, "Некорректный запрос подключения");
+                    await SendErrorAsync(
+                        client,
+                        "Некорректный запрос подключения"
+                    );
+
                     break;
                 }
 
@@ -140,7 +149,65 @@ server.MessageReceived = async (client, message) =>
                     }
                 );
 
-                Console.WriteLine($"Игрок {client.Id} покинул комнату");
+                Console.WriteLine(
+                    $"Игрок {client.Id} покинул комнату"
+                );
+
+                break;
+            }
+
+        case MessageType.CreateQuiz:
+            {
+                CreateQuizRequest? request;
+
+                try
+                {
+                    request = message.Payload?.Deserialize<CreateQuizRequest>(
+                        MessageJson.Options
+                    );
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                if (request == null)
+                {
+                    await SendErrorAsync(
+                        client,
+                        "Некорректный запрос создания викторины"
+                    );
+
+                    break;
+                }
+
+                var result = quizManager.CreateQuiz(
+                    client.Id,
+                    request
+                );
+
+                if (!result.Success)
+                {
+                    await SendErrorAsync(client, result.Error);
+                    break;
+                }
+
+                await client.SendAsync(
+                    new ServerMessage
+                    {
+                        Type = MessageType.QuizCreated,
+                        Payload = JsonSerializer.SerializeToElement(
+                            result.Quiz,
+                            MessageJson.Options
+                        )
+                    }
+                );
+
+                Console.WriteLine(
+                    $"Создана викторина: {result.Quiz!.Title} | " +
+                    $"Вопросов: {result.Quiz.QuestionsCount} | " +
+                    $"ID: {result.Quiz.Id}"
+                );
 
                 break;
             }
