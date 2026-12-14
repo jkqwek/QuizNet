@@ -12,10 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Game\" />
     <Folder Include="Data\" />
     <Folder Include="Api\" />
-    <Folder Include="Models\" />
   </ItemGroup>
 
 </Project>

@@ -1,10 +1,13 @@
 ﻿using System.Net;
 using System.Text.Json;
+using QuizNet.Server.Game;
 using QuizNet.Server.Network;
+using QuizNet.Shared.DTO;
 using QuizNet.Shared.Enums;
 using QuizNet.Shared.Messages;
 
 var server = new TcpGameServer();
+var roomManager = new RoomManager();
 
 server.ClientConnected += client =>
 {
@@ -16,6 +19,8 @@ server.ClientConnected += client =>
 server.ClientDisconnected += clientId =>
 {
     Console.WriteLine($"Игрок отключился: {clientId}");
+
+    _ = roomManager.RemovePlayerAsync(clientId);
 };
 
 server.MessageReceived = async (client, message) =>
@@ -27,31 +32,144 @@ server.MessageReceived = async (client, message) =>
     switch (message.Type)
     {
         case MessageType.Ping:
-            await client.SendAsync(
-                new ServerMessage
+            {
+                await client.SendAsync(
+                    new ServerMessage
+                    {
+                        Type = MessageType.Pong,
+                        Payload = message.Payload
+                    }
+                );
+
+                break;
+            }
+
+        case MessageType.CreateRoom:
+            {
+                CreateRoomRequest? request;
+
+                try
                 {
-                    Type = MessageType.Pong,
-                    Payload = message.Payload
+                    request = message.Payload?.Deserialize<CreateRoomRequest>(
+                        MessageJson.Options
+                    );
                 }
-            );
-            break;
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                if (request == null)
+                {
+                    await SendErrorAsync(client, "Некорректный запрос создания комнаты");
+                    break;
+                }
+
+                var result = await roomManager.CreateRoomAsync(
+                    client,
+                    request.PlayerName
+                );
+
+                if (!result.Success)
+                {
+                    await SendErrorAsync(client, result.Error);
+                    break;
+                }
+
+                Console.WriteLine(
+                    $"Создана комната {result.Room!.Code}. Организатор: {request.PlayerName}"
+                );
+
+                break;
+            }
+
+        case MessageType.JoinRoom:
+            {
+                JoinRoomRequest? request;
+
+                try
+                {
+                    request = message.Payload?.Deserialize<JoinRoomRequest>(
+                        MessageJson.Options
+                    );
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                if (request == null)
+                {
+                    await SendErrorAsync(client, "Некорректный запрос подключения");
+                    break;
+                }
+
+                var result = await roomManager.JoinRoomAsync(
+                    client,
+                    request.PlayerName,
+                    request.RoomCode
+                );
+
+                if (!result.Success)
+                {
+                    await SendErrorAsync(client, result.Error);
+                    break;
+                }
+
+                Console.WriteLine(
+                    $"{request.PlayerName} присоединился к комнате {result.Room!.Code}"
+                );
+
+                break;
+            }
+
+        case MessageType.LeaveRoom:
+            {
+                var result = await roomManager.LeaveRoomAsync(client);
+
+                if (!result.Success)
+                {
+                    await SendErrorAsync(client, result.Error);
+                    break;
+                }
+
+                await client.SendAsync(
+                    new ServerMessage
+                    {
+                        Type = MessageType.PlayerLeft
+                    }
+                );
+
+                Console.WriteLine($"Игрок {client.Id} покинул комнату");
+
+                break;
+            }
 
         default:
-            await client.SendAsync(
-                new ServerMessage
-                {
-                    Type = MessageType.Error,
-                    Payload = JsonSerializer.SerializeToElement(
-                        new
-                        {
-                            message = "Данная команда пока не реализована"
-                        }
-                    )
-                }
-            );
-            break;
+            {
+                await SendErrorAsync(
+                    client,
+                    "Неизвестная или пока не реализованная команда"
+                );
+
+                break;
+            }
     }
 };
+
+async Task SendErrorAsync(ClientHandler client, string error)
+{
+    await client.SendAsync(
+        new ServerMessage
+        {
+            Type = MessageType.Error,
+            Payload = JsonSerializer.SerializeToElement(
+                new { message = error },
+                MessageJson.Options
+            )
+        }
+    );
+}
 
 try
 {
@@ -60,6 +178,7 @@ try
     Console.WriteLine("          QUIZNET SERVER        ");
     Console.WriteLine("Сервер успешно запущен");
     Console.WriteLine("Порт: 5000");
+    Console.WriteLine("Максимум игроков в комнате: 10");
     Console.WriteLine("Ожидание подключений...");
     Console.WriteLine("Для остановки нажмите Enter");
 
