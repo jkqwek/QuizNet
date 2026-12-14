@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
@@ -9,11 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Models\" />
+    <ProjectReference Include="../QuizNet.Shared/QuizNet.Shared.csproj" />
     <AvaloniaResource Include="Assets\**" />
-    <Folder Include="Services\" />
-    <Folder Include="Network\" />
-    <Folder Include="Controls\" />
   </ItemGroup>
 
 
@@ -22,13 +19,11 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.0.10" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.0.10" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.0.10" />
-    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
+    
     <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.0.10" />
     <PackageReference Include="Avalonia.ReactiveUI" Version="11.0.10" />
   </ItemGroup>
 
 
-  <ItemGroup>
-    <ProjectReference Include="..\QuizNet.Shared\QuizNet.Shared.csproj" />
-  </ItemGroup>
+  
 </Project>

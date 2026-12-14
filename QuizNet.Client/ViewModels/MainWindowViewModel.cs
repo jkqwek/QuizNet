@@ -1,4 +1,4 @@
-﻿namespace QuizNet.Client.ViewModels
+namespace QuizNet.Client.ViewModels
 {
     public class MainWindowViewModel : ViewModelBase
     {

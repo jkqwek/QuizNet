@@ -1,0 +1,73 @@
+<views:QuizView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:views="using:QuizNet.Client.Views"
+                x:Class="QuizNet.Client.Views.CreateQuizView">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Grid MinWidth="672" MinHeight="512" Margin="24" RowDefinitions="Auto,Auto,*,Auto">
+            <TextBlock Classes="heading" Text="Создание викторины"/>
+            <StackPanel Grid.Row="1" Spacing="8">
+                <Grid ColumnDefinitions="*,2*" Margin="0,10">
+                    <TextBox x:Name="HostName" MaxLength="20" Watermark="Имя организатора" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" x:Name="QuizTitle" MaxLength="60" Watermark="Название викторины"/>
+                </Grid>
+                <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="#EF9292"/>
+            </StackPanel>
+            <Grid Grid.Row="2" x:Name="Editor" ColumnDefinitions="240,*">
+                <Border Classes="panel">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <TextBlock Text="Вопросы" FontSize="20"/>
+                        <ListBox Grid.Row="1" x:Name="Questions" SelectionChanged="SelectQuestion"
+                                 Background="#101C14" BorderBrush="#3B5140" BorderThickness="1"
+                                 CornerRadius="10" Margin="0,10" Padding="5">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Background" Value="#243529"/>
+                                    <Setter Property="Foreground" Value="#EDF4E9"/>
+                                    <Setter Property="Padding" Value="12,9"/>
+                                    <Setter Property="Margin" Value="0,2"/>
+                                    <Setter Property="Template">
+                                        <ControlTemplate>
+                                            <ContentPresenter Background="{TemplateBinding Background}"
+                                                              Content="{TemplateBinding Content}"
+                                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                              Padding="{TemplateBinding Padding}"
+                                                              VerticalContentAlignment="Center" CornerRadius="7"/>
+                                        </ControlTemplate>
+                                    </Setter>
+                                </Style>
+                                <Style Selector="ListBoxItem:pointerover">
+                                    <Setter Property="Background" Value="#324A37"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected">
+                                    <Setter Property="Background" Value="#A3D977"/>
+                                    <Setter Property="Foreground" Value="#142010"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Style>
+                            </ListBox.Styles>
+                        </ListBox>
+                        <StackPanel Grid.Row="2" Spacing="8">
+                            <Button Content="+ Добавить вопрос" Click="AddQuestion" Classes="primary" HorizontalAlignment="Stretch"/>
+                            <Button Content="Удалить вопрос" Click="RemoveQuestion" Classes="danger" HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1" Classes="panel">
+                    <ScrollViewer>
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Редактирование вопроса" FontSize="22"/>
+                            <TextBox x:Name="QuestionText" MaxLength="300" Watermark="Текст вопроса" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
+                            <TextBlock Text="Варианты ответов — отметьте правильный"/>
+                            <StackPanel x:Name="AnswerPanel" Spacing="8"/>
+                            <TextBlock Text="Время на вопрос (сек.)"/>
+                            <NumericUpDown x:Name="Seconds" Minimum="5" Maximum="120" Value="30" Increment="5"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+            <Grid Grid.Row="3" ColumnDefinitions="*,*">
+                <Button Content="Назад в меню" Click="Back"/>
+                <Button Content="Создать комнату" x:Name="SaveButton" Click="Save" Classes="primary" Grid.Column="1" HorizontalAlignment="Right"/>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</views:QuizView>

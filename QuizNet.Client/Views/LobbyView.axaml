@@ -1,0 +1,28 @@
+<views:QuizView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:views="using:QuizNet.Client.Views"
+                x:Class="QuizNet.Client.Views.LobbyView">
+    <Grid Margin="28" RowDefinitions="Auto,*,Auto,Auto">
+        <TextBlock Classes="heading" Text="Игровое лобби" Margin="0,0,0,16"/>
+        <Grid Grid.Row="1" ColumnDefinitions="200,*">
+            <Border Classes="panel">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Код комнаты"/>
+                    <TextBlock x:Name="Code" FontSize="36" Foreground="#A3D977"/>
+                    <TextBlock x:Name="Count"/>
+                    <ProgressBar x:Name="Capacity" Foreground="#A3D977"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="panel" Margin="12,0,0,0">
+                <ScrollViewer>
+                    <StackPanel x:Name="Players" Spacing="14"/>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        <TextBlock Grid.Row="2" x:Name="Notice" Margin="0,12" TextWrapping="Wrap"/>
+        <Grid Grid.Row="3" ColumnDefinitions="*,*">
+            <Button Content="Покинуть лобби" Click="Leave"/>
+            <Button Content="Начать игру" Click="Start" Classes="primary" Grid.Column="1" HorizontalAlignment="Right" x:Name="StartButton"/>
+        </Grid>
+    </Grid>
+</views:QuizView>
