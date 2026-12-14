@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Net.Sockets;
+﻿using System.Net.Sockets;
 using System.Text.Json;
 using QuizNet.Server.Models;
 using QuizNet.Server.Network;
@@ -25,6 +24,87 @@ public class RoomManager
         {
             lock (_lock)
                 return _rooms.Count;
+        }
+    }
+
+    public bool TryGetRoomForPlayer(
+        Guid playerId,
+        out GameRoom? room,
+        out Player? player)
+    {
+        lock (_lock)
+        {
+            room = null;
+            player = null;
+
+            if (!_playerRooms.TryGetValue(playerId, out string? roomCode))
+                return false;
+
+            if (!_rooms.TryGetValue(roomCode, out GameRoom? foundRoom))
+                return false;
+
+            Player? foundPlayer = foundRoom.Players.FirstOrDefault(
+                p => p.Id == playerId
+            );
+
+            if (foundPlayer == null)
+                return false;
+
+            room = CloneRoom(foundRoom);
+            player = ClonePlayer(foundPlayer);
+
+            return true;
+        }
+    }
+
+    public bool TryStartRoom(
+        Guid playerId,
+        out GameRoom? room,
+        out string error)
+    {
+        lock (_lock)
+        {
+            room = null;
+            error = string.Empty;
+
+            if (!_playerRooms.TryGetValue(playerId, out string? roomCode))
+            {
+                error = "Вы не состоите в комнате";
+                return false;
+            }
+
+            if (!_rooms.TryGetValue(roomCode, out GameRoom? foundRoom))
+            {
+                error = "Комната не найдена";
+                return false;
+            }
+
+            Player? player = foundRoom.Players.FirstOrDefault(
+                p => p.Id == playerId
+            );
+
+            if (player == null)
+            {
+                error = "Игрок не найден";
+                return false;
+            }
+
+            if (!player.IsHost)
+            {
+                error = "Только организатор может запустить игру";
+                return false;
+            }
+
+            if (foundRoom.IsStarted)
+            {
+                error = "Игра в этой комнате уже началась";
+                return false;
+            }
+
+            foundRoom.IsStarted = true;
+            room = CloneRoom(foundRoom);
+
+            return true;
         }
     }
 
@@ -257,6 +337,32 @@ public class RoomManager
         {
             await BroadcastRoomAsync(room!);
         }
+    }
+
+    private static GameRoom CloneRoom(GameRoom room)
+    {
+        return new GameRoom
+        {
+            Code = room.Code,
+            HostPlayerId = room.HostPlayerId,
+            MaxPlayers = room.MaxPlayers,
+            IsStarted = room.IsStarted,
+            Players = room.Players
+                .Select(ClonePlayer)
+                .ToList()
+        };
+    }
+
+    private static Player ClonePlayer(Player player)
+    {
+        return new Player
+        {
+            Id = player.Id,
+            Name = player.Name,
+            IsHost = player.IsHost,
+            Status = player.Status,
+            Connection = player.Connection
+        };
     }
 
     private async Task BroadcastRoomAsync(GameRoom room)

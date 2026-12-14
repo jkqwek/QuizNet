@@ -7,8 +7,10 @@ using QuizNet.Shared.Enums;
 using QuizNet.Shared.Messages;
 
 var server = new TcpGameServer();
+
 var roomManager = new RoomManager();
 var quizManager = new QuizManager();
+var gameManager = new GameManager(roomManager, quizManager);
 
 server.ClientConnected += client =>
 {
@@ -21,6 +23,7 @@ server.ClientDisconnected += clientId =>
 {
     Console.WriteLine($"Игрок отключился: {clientId}");
 
+    _ = gameManager.HandlePlayerDisconnectedAsync(clientId);
     _ = roomManager.RemovePlayerAsync(clientId);
 };
 
@@ -41,7 +44,6 @@ server.MessageReceived = async (client, message) =>
                         Payload = message.Payload
                     }
                 );
-
                 break;
             }
 
@@ -66,7 +68,6 @@ server.MessageReceived = async (client, message) =>
                         client,
                         "Некорректный запрос создания комнаты"
                     );
-
                     break;
                 }
 
@@ -82,9 +83,9 @@ server.MessageReceived = async (client, message) =>
                 }
 
                 Console.WriteLine(
-                    $"Создана комната {result.Room!.Code}. Организатор: {request.PlayerName}"
+                    $"Создана комната {result.Room!.Code}. " +
+                    $"Организатор: {request.PlayerName}"
                 );
-
                 break;
             }
 
@@ -109,7 +110,6 @@ server.MessageReceived = async (client, message) =>
                         client,
                         "Некорректный запрос подключения"
                     );
-
                     break;
                 }
 
@@ -126,9 +126,9 @@ server.MessageReceived = async (client, message) =>
                 }
 
                 Console.WriteLine(
-                    $"{request.PlayerName} присоединился к комнате {result.Room!.Code}"
+                    $"{request.PlayerName} присоединился к комнате " +
+                    $"{result.Room!.Code}"
                 );
-
                 break;
             }
 
@@ -149,10 +149,7 @@ server.MessageReceived = async (client, message) =>
                     }
                 );
 
-                Console.WriteLine(
-                    $"Игрок {client.Id} покинул комнату"
-                );
-
+                Console.WriteLine($"Игрок {client.Id} покинул комнату");
                 break;
             }
 
@@ -177,14 +174,10 @@ server.MessageReceived = async (client, message) =>
                         client,
                         "Некорректный запрос создания викторины"
                     );
-
                     break;
                 }
 
-                var result = quizManager.CreateQuiz(
-                    client.Id,
-                    request
-                );
+                var result = quizManager.CreateQuiz(client.Id, request);
 
                 if (!result.Success)
                 {
@@ -208,7 +201,44 @@ server.MessageReceived = async (client, message) =>
                     $"Вопросов: {result.Quiz.QuestionsCount} | " +
                     $"ID: {result.Quiz.Id}"
                 );
+                break;
+            }
 
+        case MessageType.StartGame:
+            {
+                StartGameRequest? request;
+
+                try
+                {
+                    request = message.Payload?.Deserialize<StartGameRequest>(
+                        MessageJson.Options
+                    );
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                await gameManager.StartGameAsync(client, request);
+                break;
+            }
+
+        case MessageType.SubmitAnswer:
+            {
+                SubmitAnswerRequest? request;
+
+                try
+                {
+                    request = message.Payload?.Deserialize<SubmitAnswerRequest>(
+                        MessageJson.Options
+                    );
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                await gameManager.SubmitAnswerAsync(client, request);
                 break;
             }
 
@@ -218,7 +248,6 @@ server.MessageReceived = async (client, message) =>
                     client,
                     "Неизвестная или пока не реализованная команда"
                 );
-
                 break;
             }
     }
@@ -254,6 +283,5 @@ try
 finally
 {
     await server.StopAsync();
-
     Console.WriteLine("Сервер остановлен");
 }
