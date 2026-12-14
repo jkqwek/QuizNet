@@ -11,6 +11,9 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <Folder Include="Services\" />
+    <Folder Include="Network\" />
+    <Folder Include="Controls\" />
   </ItemGroup>
 
 
