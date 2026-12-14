@@ -2,6 +2,7 @@
 using System.Text.Json;
 using QuizNet.Server.Models;
 using QuizNet.Server.Network;
+using QuizNet.Server.Statistics;
 using QuizNet.Shared.DTO;
 using QuizNet.Shared.Enums;
 using QuizNet.Shared.Messages;
@@ -14,15 +15,20 @@ public class GameManager
 
     private readonly RoomManager _roomManager;
     private readonly QuizManager _quizManager;
+    private readonly StatisticsRepository _statisticsRepository;
 
     private readonly object _sessionsLock = new();
 
     private readonly Dictionary<string, GameSession> _sessions = new();
 
-    public GameManager(RoomManager roomManager, QuizManager quizManager)
+    public GameManager(
+        RoomManager roomManager,
+        QuizManager quizManager,
+        StatisticsRepository statisticsRepository)
     {
         _roomManager = roomManager;
         _quizManager = quizManager;
+        _statisticsRepository = statisticsRepository;
     }
 
     public async Task StartGameAsync(
@@ -461,6 +467,26 @@ public class GameManager
         finally
         {
             session.Gate.Release();
+        }
+
+        try
+        {
+            await _statisticsRepository.SaveGameAsync(
+                session.RoomCode,
+                session.Quiz.Title,
+                results
+            );
+
+            Console.WriteLine(
+                $"Статистика сохранена: {session.Quiz.Title} | " +
+                $"Комната: {session.RoomCode}"
+            );
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"Ошибка сохранения статистики: {ex.Message}"
+            );
         }
 
         var finishedDto = new GameFinishedDto

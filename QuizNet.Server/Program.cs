@@ -2,6 +2,7 @@
 using System.Text.Json;
 using QuizNet.Server.Game;
 using QuizNet.Server.Network;
+using QuizNet.Server.Statistics;
 using QuizNet.Shared.DTO;
 using QuizNet.Shared.Enums;
 using QuizNet.Shared.Messages;
@@ -10,7 +11,19 @@ var server = new TcpGameServer();
 
 var roomManager = new RoomManager();
 var quizManager = new QuizManager();
-var gameManager = new GameManager(roomManager, quizManager);
+
+var statisticsRepository = new StatisticsRepository();
+
+await statisticsRepository.InitializeAsync();
+
+Console.WriteLine("База данных статистики инициализирована");
+Console.WriteLine($"Путь к базе данных: {statisticsRepository.DatabasePath}");
+
+var gameManager = new GameManager(
+    roomManager,
+    quizManager,
+    statisticsRepository
+);
 
 server.ClientConnected += client =>
 {
@@ -239,6 +252,57 @@ server.MessageReceived = async (client, message) =>
                 }
 
                 await gameManager.SubmitAnswerAsync(client, request);
+                break;
+            }
+
+        case MessageType.GetStatistics:
+            {
+                GetStatisticsRequestDto? request;
+
+                try
+                {
+                    request = message.Payload?.Deserialize<GetStatisticsRequestDto>(
+                        MessageJson.Options
+                    );
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                if (request == null ||
+                    string.IsNullOrWhiteSpace(request.PlayerName) ||
+                    request.PlayerName.Trim().Length > 20 ||
+                    request.PlayerName.Trim().Length < 2)
+                {
+                    await SendErrorAsync(
+                        client,
+                        "Некорректное имя игрока для запроса статистики"
+                    );
+                    break;
+                }
+
+                StatisticsResponseDto statistics =
+                    await statisticsRepository.GetStatisticsAsync(
+                        request.PlayerName.Trim()
+                    );
+
+                await client.SendAsync(
+                    new ServerMessage
+                    {
+                        Type = MessageType.Statistics,
+                        Payload = JsonSerializer.SerializeToElement(
+                            statistics,
+                            MessageJson.Options
+                        )
+                    }
+                );
+
+                Console.WriteLine(
+                    $"Статистика запрошена: {statistics.PlayerName} | " +
+                    $"Игр: {statistics.GamesPlayed}"
+                );
+
                 break;
             }
 
